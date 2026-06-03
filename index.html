@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Auriren — Adaptive Living for Every Ability</title>
+<style>
+  :root {
+    --bg: #0b1020;
+    --surface: #131a2e;
+    --surface-2: #1a2240;
+    --border: #263159;
+    --text: #eaf0ff;
+    --muted: #9aa6c7;
+    --accent: #7c9cff;
+    --accent-2: #58e1c4;
+    --warn: #ffb454;
+    --danger: #ff7a90;
+    --ok: #6ee7a8;
+    --sense: #8b5cf6;
+    --pulse: #ec4899;
+    --glide: #38bdf8;
+    --remind: #f59e0b;
+    --radius: 16px;
+    --shadow: 0 8px 24px rgba(0,0,0,0.35);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: var(--font); }
+  body { min-height: 100vh; }
+
+  /* Layout */
+  .app { display: grid; grid-template-columns: 260px 1fr; min-height: 100vh; }
+  .sidebar {
+    background: linear-gradient(180deg, #0d1430 0%, #0a0f24 100%);
+    border-right: 1px solid var(--border);
+    padding: 24px 18px;
+    position: sticky; top: 0; height: 100vh;
+    overflow-y: auto;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 28px; }
+  .logo {
+    width: 40px; height: 40px; border-radius: 12px;
+    background: conic-gradient(from 180deg, var(--accent), var(--accent-2), var(--sense), var(--pulse), var(--glide), var(--remind), var(--accent));
+    display: grid; place-items: center; font-weight: 800; color: #0b1020;
+    box-shadow: var(--shadow);
+  }
+  .brand h1 { font-size: 18px; margin: 0; letter-spacing: 0.2px; }
+  .brand p { margin: 0; font-size: 11px; color: var(--muted); letter-spacing: 0.4px; text-transform: uppercase; }
+
+  .nav { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
+  .nav .section-title { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin: 16px 8px 6px; }
+  .nav a {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; border-radius: 10px;
+    color: var(--text); text-decoration: none; font-size: 14px;
+    border: 1px solid transparent;
+  }
+  .nav a:hover { background: var(--surface); border-color: var(--border); }
+  .nav a.active { background: var(--surface-2); border-color: var(--border); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+
+  .main { padding: 24px 32px 48px; max-width: 1400px; }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; margin-bottom: 20px;
+  }
+  .greeting h2 { margin: 0; font-size: 22px; }
+  .greeting p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+  .top-actions { display: flex; gap: 10px; align-items: center; }
+  .pill {
+    background: var(--surface); border: 1px solid var(--border); color: var(--text);
+    padding: 8px 12px; border-radius: 999px; font-size: 13px; cursor: pointer;
+  }
+  .pill.primary { background: var(--accent); color: #0b1020; border-color: transparent; font-weight: 600; }
+  .pill .badge { background: var(--danger); color: #0b1020; border-radius: 999px; padding: 2px 6px; font-size: 11px; margin-left: 6px; font-weight: 700; }
+
+  /* Cards */
+  .grid { display: grid; gap: 16px; }
+  .grid.cols-4 { grid-template-columns: repeat(4, 1fr); }
+  .grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+  .grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 18px; box-shadow: var(--shadow);
+  }
+  .card h3 { margin: 0 0 12px; font-size: 15px; letter-spacing: 0.2px; }
+  .kpi .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.6px; }
+  .kpi .value { font-size: 28px; font-weight: 700; margin-top: 8px; }
+  .kpi .delta { font-size: 12px; color: var(--ok); margin-top: 6px; }
+  .kpi .delta.bad { color: var(--danger); }
+  .kpi-icon {
+    width: 36px; height: 36px; border-radius: 10px;
+    display: grid; place-items: center; font-size: 18px;
+    background: rgba(124,156,255,0.12); border: 1px solid rgba(124,156,255,0.3);
+  }
+  .kpi-row { display: flex; justify-content: space-between; align-items: start; }
+
+  /* Sub-product modules */
+  .module {
+    position: relative; overflow: hidden;
+    background: linear-gradient(135deg, var(--surface) 0%, var(--surface-2) 100%);
+    border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 18px;
+  }
+  .module .accent-bar {
+    position: absolute; top: 0; left: 0; right: 0; height: 4px;
+  }
+  .module.sense .accent-bar { background: var(--sense); }
+  .module.pulse .accent-bar { background: var(--pulse); }
+  .module.glide .accent-bar { background: var(--glide); }
+  .module.remind .accent-bar { background: var(--remind); }
+  .module .icon {
+    width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center;
+    font-size: 20px; margin-bottom: 12px;
+  }
+  .module.sense .icon { background: rgba(139,92,246,0.18); color: #c4b5fd; border: 1px solid rgba(139,92,246,0.4); }
+  .module.pulse .icon { background: rgba(236,72,153,0.18); color: #f9a8d4; border: 1px solid rgba(236,72,153,0.4); }
+  .module.glide .icon { background: rgba(56,189,248,0.18); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.4); }
+  .module.remind .icon { background: rgba(245,158,11,0.18); color: #fcd34d; border: 1px solid rgba(245,158,11,0.4); }
+  .module h4 { margin: 0 0 4px; font-size: 16px; }
+  .module .sub { color: var(--muted); font-size: 12px; margin-bottom: 14px; }
+  .meter { background: rgba(255,255,255,0.06); border-radius: 999px; height: 6px; overflow: hidden; }
+  .meter > span { display: block; height: 100%; border-radius: 999px; }
+  .module .stats { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 10px; }
+  .module .stats strong { color: var(--text); font-size: 14px; }
+
+  /* Lists */
+  .list { display: flex; flex-direction: column; gap: 10px; }
+  .item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 12px; border-radius: 12px;
+    background: var(--surface-2); border: 1px solid var(--border);
+  }
+  .item .ico { width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; font-size: 14px; }
+  .item .meta { flex: 1; }
+  .item .meta .t { font-size: 13px; }
+  .item .meta .s { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .tag { font-size: 11px; padding: 3px 8px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid var(--border); color: var(--muted); }
+  .tag.ok { color: var(--ok); border-color: rgba(110,231,168,0.3); background: rgba(110,231,168,0.08); }
+  .tag.warn { color: var(--warn); border-color: rgba(255,180,84,0.3); background: rgba(255,180,84,0.08); }
+  .tag.danger { color: var(--danger); border-color: rgba(255,122,144,0.3); background: rgba(255,122,144,0.08); }
+
+  /* AI Suggestion */
+  .ai-card {
+    background: linear-gradient(135deg, rgba(124,156,255,0.12), rgba(88,225,196,0.08));
+    border: 1px solid rgba(124,156,255,0.35);
+  }
+  .ai-card h3 { display: flex; align-items: center; gap: 8px; }
+  .spark {
+    width: 24px; height: 24px; border-radius: 8px;
+    background: conic-gradient(from 90deg, var(--accent), var(--accent-2), var(--accent));
+    display: grid; place-items: center; color: #0b1020; font-weight: 800;
+  }
+  .recommend {
+    background: rgba(0,0,0,0.2); padding: 12px; border-radius: 10px;
+    border: 1px dashed var(--border); margin-top: 10px;
+  }
+  .recommend ul { margin: 8px 0 0; padding-left: 18px; color: var(--muted); font-size: 13px; }
+  .recommend ul li { margin-bottom: 4px; }
+  .recommend .price { color: var(--accent-2); font-weight: 600; }
+
+  /* Schedule */
+  .schedule .row { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px dashed var(--border); }
+  .schedule .row:last-child { border-bottom: 0; }
+  .schedule .time { font-size: 12px; color: var(--muted); width: 70px; }
+  .schedule .what { flex: 1; font-size: 13px; }
+  .schedule .who { font-size: 11px; color: var(--muted); }
+
+  /* Footer & misc */
+  .section-title-row { display: flex; align-items: center; justify-content: space-between; margin: 24px 0 12px; }
+  .section-title-row h3 { margin: 0; font-size: 16px; }
+  .section-title-row a { color: var(--accent); font-size: 13px; text-decoration: none; }
+  .link { color: var(--accent); text-decoration: none; font-size: 13px; }
+
+  @media (max-width: 1100px) {
+    .app { grid-template-columns: 1fr; }
+    .sidebar { position: static; height: auto; }
+    .grid.cols-4 { grid-template-columns: repeat(2, 1fr); }
+    .grid.cols-3 { grid-template-columns: 1fr; }
+    .grid.cols-2 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Sidebar -->
+  <aside class="sidebar" aria-label="Primary Navigation">
+    <div class="brand">
+      <div class="logo">A</div>
+      <div>
+        <h1>Auriren</h1>
+        <p>Adaptive Living</p>
+      </div>
+    </div>
+    <nav class="nav">
+      <a class="active" href="#"><span class="dot"></span> Dashboard</a>
+      <a href="#"><span class="dot" style="background:var(--accent-2)"></span> Aura Rhythm</a>
+
+      <div class="section-title">Sub-Products</div>
+      <a href="#"><span class="dot" style="background:var(--sense)"></span> Aura Sense</a>
+      <a href="#"><span class="dot" style="background:var(--pulse)"></span> Aura Pulse</a>
+      <a href="#"><span class="dot" style="background:var(--glide)"></span> Aura Glide</a>
+      <a href="#"><span class="dot" style="background:var(--remind)"></span> Aura Remind</a>
+
+      <div class="section-title">Services</div>
+      <a href="#"><span class="dot" style="background:var(--ok)"></span> Daily Assist</a>
+      <a href="#"><span class="dot" style="background:var(--warn)"></span> Marketplace</a>
+      <a href="#"><span class="dot" style="background:var(--accent)"></span> Caregiver Hub</a>
+
+      <div class="section-title">Settings</div>
+      <a href="#"><span class="dot" style="background:var(--muted)"></span> Accessibility</a>
+      <a href="#"><span class="dot" style="background:var(--muted)"></span> Devices</a>
+      <a href="#"><span class="dot" style="background:var(--muted)"></span> Privacy</a>
+    </nav>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+    <header class="topbar">
+      <div class="greeting">
+        <h2>Good morning, Sherene</h2>
+        <p>Wednesday, June 3, 2026 — All home systems calm and steady</p>
+      </div>
+      <div class="top-actions">
+        <button class="pill">Voice Assist</button>
+        <button class="pill">Alerts<span class="badge">3</span></button>
+        <button class="pill primary">+ New Routine</button>
+      </div>
+    </header>
+
+    <!-- KPIs -->
+    <section class="grid cols-4" aria-label="Daily summary">
+      <div class="card kpi">
+        <div class="kpi-row">
+          <div>
+            <div class="label">Routine Adherence</div>
+            <div class="value">92%</div>
+            <div class="delta">+4% vs last week</div>
+          </div>
+          <div class="kpi-icon">RH</div>
+        </div>
+      </div>
+      <div class="card kpi">
+        <div class="kpi-row">
+          <div>
+            <div class="label">Safety Score</div>
+            <div class="value">Stable</div>
+            <div class="delta">0 incidents today</div>
+          </div>
+          <div class="kpi-icon" style="background:rgba(110,231,168,0.12); border-color:rgba(110,231,168,0.3); color:var(--ok)">SF</div>
+        </div>
+      </div>
+      <div class="card kpi">
+        <div class="kpi-row">
+          <div>
+            <div class="label">Active Devices</div>
+            <div class="value">14 / 16</div>
+            <div class="delta bad">2 need attention</div>
+          </div>
+          <div class="kpi-icon" style="background:rgba(255,180,84,0.12); border-color:rgba(255,180,84,0.3); color:var(--warn)">DV</div>
+        </div>
+      </div>
+      <div class="card kpi">
+        <div class="kpi-row">
+          <div>
+            <div class="label">Caregiver Sync</div>
+            <div class="value">Live</div>
+            <div class="delta">Last check-in 9:14 AM</div>
+          </div>
+          <div class="kpi-icon" style="background:rgba(88,225,196,0.12); border-color:rgba(88,225,196,0.3); color:var(--accent-2)">CG</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sub-Product Modules -->
+    <div class="section-title-row">
+      <h3>Your Auriren Modules</h3>
+      <a href="#">Manage modules →</a>
+    </div>
+    <section class="grid cols-4" aria-label="Sub-products">
+      <div class="module sense">
+        <div class="accent-bar"></div>
+        <div class="icon">SN</div>
+        <h4>Aura Sense</h4>
+        <div class="sub">Visual support · Active</div>
+        <div class="meter"><span style="width:88%; background:var(--sense)"></span></div>
+        <div class="stats"><span>Engagement</span><strong>88%</strong></div>
+      </div>
+      <div class="module pulse">
+        <div class="accent-bar"></div>
+        <div class="icon">PL</div>
+        <h4>Aura Pulse</h4>
+        <div class="sub">Hearing support · Active</div>
+        <div class="meter"><span style="width:74%; background:var(--pulse)"></span></div>
+        <div class="stats"><span>Alerts captured</span><strong>74%</strong></div>
+      </div>
+      <div class="module glide">
+        <div class="accent-bar"></div>
+        <div class="icon">GL</div>
+        <h4>Aura Glide</h4>
+        <div class="sub">Mobility support · Active</div>
+        <div class="meter"><span style="width:95%; background:var(--glide)"></span></div>
+        <div class="stats"><span>Safe pathways</span><strong>95%</strong></div>
+      </div>
+      <div class="module remind">
+        <div class="accent-bar"></div>
+        <div class="icon">RM</div>
+        <h4>Aura Remind</h4>
+        <div class="sub">Cognitive support · Active</div>
+        <div class="meter"><span style="width:81%; background:var(--remind)"></span></div>
+        <div class="stats"><span>Reminders completed</span><strong>81%</strong></div>
+      </div>
+    </section>
+
+    <!-- Main Content Grid -->
+    <div class="section-title-row">
+      <h3>Today at a Glance</h3>
+      <a href="#">Customize layout →</a>
+    </div>
+    <section class="grid cols-3">
+      <!-- Schedule -->
+      <div class="card schedule">
+        <h3>Aura Rhythm — Today</h3>
+        <div class="row">
+          <div class="time">8:00 AM</div>
+          <div class="what">Morning medication reminder</div>
+          <span class="tag ok">Done</span>
+        </div>
+        <div class="row">
+          <div class="time">9:30 AM</div>
+          <div class="what">Hydration check-in</div>
+          <span class="tag ok">Done</span>
+        </div>
+        <div class="row">
+          <div class="time">12:15 PM</div>
+          <div class="what">Lunch prep · voice-guided</div>
+          <span class="tag warn">Upcoming</span>
+        </div>
+        <div class="row">
+          <div class="time">3:00 PM</div>
+          <div class="what">Telehealth visit — Dr. Patel</div>
+          <span class="tag">Scheduled</span>
+        </div>
+        <div class="row">
+          <div class="time">6:30 PM</div>
+          <div class="what">Evening medication</div>
+          <span class="tag warn">Adaptive</span>
+        </div>
+        <div class="row">
+          <div class="time">9:45 PM</div>
+          <div class="what">Wind-down lighting + audio cue</div>
+          <span class="tag">Scheduled</span>
+        </div>
+      </div>
+
+      <!-- Alerts -->
+      <div class="card">
+        <h3>Live Alerts & Safety</h3>
+        <div class="list">
+          <div class="item">
+            <div class="ico" style="background:rgba(110,231,168,0.18); color:var(--ok)">OK</div>
+            <div class="meta">
+              <div class="t">Front door secured</div>
+              <div class="s">Auto-lock confirmed · 9:14 AM</div>
+            </div>
+            <span class="tag ok">All clear</span>
+          </div>
+          <div class="item">
+            <div class="ico" style="background:rgba(255,180,84,0.18); color:var(--warn)">!</div>
+            <div class="meta">
+              <div class="t">Pathway lighting flicker — hall</div>
+              <div class="s">Aura Glide suggests bulb replacement</div>
+            </div>
+            <span class="tag warn">Action</span>
+          </div>
+          <div class="item">
+            <div class="ico" style="background:rgba(255,122,144,0.18); color:var(--danger)">!!</div>
+            <div class="meta">
+              <div class="t">Kitchen smoke sensor offline</div>
+              <div class="s">Aura Pulse failover active</div>
+            </div>
+            <span class="tag danger">Urgent</span>
+          </div>
+          <div class="item">
+            <div class="ico" style="background:rgba(124,156,255,0.18); color:var(--accent)">i</div>
+            <div class="meta">
+              <div class="t">Caregiver Maya viewed updates</div>
+              <div class="s">3 min ago</div>
+            </div>
+            <span class="tag">Info</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI Suggestion -->
+      <div class="card ai-card">
+        <h3><span class="spark">A</span> AI Adaptive Suggestion</h3>
+        <p style="color:var(--muted); font-size:13px; margin:6px 0 0;">
+          Auriren noticed you pause near the bathroom most evenings between 9–11 PM.
+        </p>
+        <div class="recommend">
+          <strong style="font-size:13px;">Recommended retrofit kit</strong>
+          <ul>
+            <li>Motion-guided floor lighting</li>
+            <li>Smart grab rail with fall sensor</li>
+            <li>Bedside tactile alert pad</li>
+          </ul>
+          <div style="display:flex; justify-content:space-between; margin-top:10px; align-items:center;">
+            <span class="price">From $239 · 0% APR</span>
+            <a class="link" href="#">View bundle →</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Secondary Grid -->
+    <div class="section-title-row">
+      <h3>Marketplace & Daily Assist</h3>
+      <a href="#">Explore all →</a>
+    </div>
+    <section class="grid cols-2">
+      <!-- Marketplace -->
+      <div class="card">
+        <h3>Recommended for your home</h3>
+        <div class="list">
+          <div class="item">
+            <div class="ico" style="background:rgba(139,92,246,0.18); color:#c4b5fd">SN</div>
+            <div class="meta">
+              <div class="t">Talking Thermostat — Aura Sense compatible</div>
+              <div class="s">Voice-first · Spatial audio cues · $129</div>
+            </div>
+            <a class="link" href="#">Add</a>
+          </div>
+          <div class="item">
+            <div class="ico" style="background:rgba(236,72,153,0.18); color:#f9a8d4">PL</div>
+            <div class="meta">
+              <div class="t">Bed Vibration Alarm — Aura Pulse</div>
+              <div class="s">Syncs with smart smoke alarms · $89</div>
+            </div>
+            <a class="link" href="#">Add</a>
+          </div>
+          <div class="item">
+            <div class="ico" style="background:rgba(56,189,248,0.18); color:#7dd3fc">GL</div>
+            <div class="meta">
+              <div class="t">Smart Grab Rail with Fall Sensor — Aura Glide</div>
+              <div class="s">Local installer match available · $179</div>
+            </div>
+            <a class="link" href="#">Add</a>
+          </div>
+          <div class="item">
+            <div class="ico" style="background:rgba(245,158,11,0.18); color:#fcd34d">RM</div>
+            <div class="meta">
+              <div class="t">Smart Pill Dispenser — Aura Remind</div>
+              <div class="s">Caregiver alerts on miss · $149</div>
+            </div>
+            <a class="link" href="#">Add</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Daily Assist -->
+      <div class="card">
+        <h3>Daily Assist</h3>
+        <div class="list">
+          <div class="item">
+            <div class="ico" style="background:rgba(110,231,168,0.18); color:var(--ok)">✓</div>
+            <div class="meta">
+              <div class="t">Wellbeing check-in completed</div>
+              <div class="s">Mood: calm · Sleep: 7h 12m</div>
+            </div>
+            <span class="tag ok">Logged</span>
+          </div>
+          <div class="item">
+            <div class="ico" style="background:rgba(124,156,255,0.18); color:var(--accent)">VC</div>
+            <div class="meta">
+              <div class="t">Voice companion suggested a walk</div>
+              <div class="s">Weather-safe window: 4:00–5:00 PM</div>
+            </div>
+            <a class="link" href="#">Accept</a>
+          </div>
+          <div class="item">
+            <div class="ico" style="background:rgba(255,180,84,0.18); color:var(--warn)">GR</div>
+            <div class="meta">
+              <div class="t">Grocery reminder — milk, oats</div>
+              <div class="s">Auto-add to caregiver shopping list?</div>
+            </div>
+            <a class="link" href="#">Add list</a>
+          </div>
+          <div class="item">
+            <div class="ico" style="background:rgba(88,225,196,0.18); color:var(--accent-2)">TH</div>
+            <div class="meta">
+              <div class="t">Telehealth — Dr. Patel ready at 3:00 PM</div>
+              <div class="s">Auto-captioned via Aura Pulse</div>
+            </div>
+            <a class="link" href="#">Join</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <p style="color:var(--muted); font-size:12px; text-align:center; margin-top:32px;">
+      Auriren · Accessibility That Learns · v0.1 dashboard preview
+    </p>
+  </main>
+</div>
+</body>
+</html>

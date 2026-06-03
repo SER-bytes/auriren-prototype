@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Auriren — Aura Sense Dashboard</title>
+<style>
+  :root {
+    /* High-contrast palette for low-vision users */
+    --bg: #000000;
+    --surface: #0a0a0a;
+    --surface-2: #141414;
+    --border: #ffffff;
+    --text: #ffffff;
+    --muted: #d4d4d4;
+    --accent: #ffd400;     /* high-contrast yellow */
+    --accent-2: #00e0ff;   /* high-contrast cyan */
+    --ok: #00ff88;
+    --warn: #ff9d00;
+    --danger: #ff3b3b;
+    --focus: #ffd400;
+    --radius: 14px;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: var(--font); font-size: 20px; line-height: 1.55; }
+
+  /* Visible focus for keyboard users */
+  :focus { outline: 4px solid var(--focus); outline-offset: 3px; }
+  :focus:not(:focus-visible) { outline: none; }
+
+  /* Skip link */
+  .skip { position: absolute; left: -9999px; top: 0; }
+  .skip:focus { left: 16px; top: 16px; background: var(--accent); color: #000; padding: 14px 18px; border-radius: 8px; font-weight: 700; z-index: 999; }
+
+  /* Layout: single column, content-first */
+  body { min-height: 100vh; padding-bottom: 120px; }
+  .container { max-width: 920px; margin: 0 auto; padding: 24px 20px; }
+
+  /* Header */
+  header.app-head {
+    background: #000; border-bottom: 3px solid var(--accent);
+    padding: 20px;
+  }
+  .head-row { max-width: 920px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .logo { width: 56px; height: 56px; border-radius: 14px; background: var(--accent); color: #000; display: grid; place-items: center; font-weight: 900; font-size: 28px; }
+  h1 { margin: 0; font-size: 28px; letter-spacing: 0.5px; }
+  .tagline { color: var(--muted); font-size: 16px; }
+
+  /* Voice control bar (primary CTA) */
+  .voice-bar {
+    background: var(--accent); color: #000;
+    padding: 18px 20px;
+  }
+  .voice-row { max-width: 920px; margin: 0 auto; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .voice-row p { margin: 0; font-weight: 700; font-size: 18px; flex: 1; min-width: 240px; }
+  button.btn {
+    background: #000; color: #fff; border: 3px solid #000;
+    font-size: 18px; font-weight: 700; padding: 14px 22px;
+    border-radius: 12px; cursor: pointer; min-height: 56px; min-width: 56px;
+  }
+  button.btn.invert { background: #fff; color: #000; }
+  button.btn:hover { background: #222; }
+  button.btn.invert:hover { background: #ddd; }
+  button.btn[aria-pressed="true"] { background: var(--ok); color: #000; }
+
+  /* Sections */
+  section.block {
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px;
+    margin-top: 20px;
+  }
+  section.block h2 {
+    margin: 0 0 14px; font-size: 24px; letter-spacing: 0.3px;
+    padding-bottom: 10px; border-bottom: 2px solid var(--border);
+    display: flex; align-items: center; gap: 12px;
+  }
+  .section-num {
+    background: var(--accent); color: #000;
+    width: 36px; height: 36px; border-radius: 50%;
+    display: grid; place-items: center; font-weight: 900; font-size: 18px;
+  }
+
+  /* Items — large rows */
+  .row {
+    display: flex; align-items: center; gap: 16px;
+    padding: 16px; border: 2px solid var(--border);
+    border-radius: 12px; margin-bottom: 12px;
+    background: var(--surface-2);
+  }
+  .row:last-child { margin-bottom: 0; }
+  .row .label { font-weight: 700; font-size: 20px; }
+  .row .detail { color: var(--muted); font-size: 17px; margin-top: 4px; }
+  .row .grow { flex: 1; }
+  .status { font-size: 16px; font-weight: 700; padding: 8px 14px; border-radius: 999px; border: 2px solid var(--border); }
+  .status.ok { background: var(--ok); color: #000; border-color: var(--ok); }
+  .status.warn { background: var(--warn); color: #000; border-color: var(--warn); }
+  .status.danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+  .status.info { background: var(--accent-2); color: #000; border-color: var(--accent-2); }
+
+  /* Read-aloud button on each row */
+  button.speak {
+    background: transparent; color: var(--text); border: 2px solid var(--text);
+    padding: 10px 14px; border-radius: 10px; font-size: 16px; font-weight: 700;
+    cursor: pointer; min-height: 48px; min-width: 88px;
+  }
+  button.speak:hover { background: var(--text); color: #000; }
+
+  /* Quick actions grid */
+  .actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  .actions button {
+    background: #000; color: var(--text); border: 3px solid var(--text);
+    padding: 22px; border-radius: 14px; font-size: 20px; font-weight: 700;
+    text-align: left; cursor: pointer; min-height: 88px;
+  }
+  .actions button:hover { background: var(--accent); color: #000; border-color: var(--accent); }
+  .actions kbd {
+    background: var(--accent); color: #000; padding: 4px 10px;
+    border-radius: 6px; font-weight: 900; margin-right: 12px; font-size: 16px;
+  }
+
+  /* Live alert region */
+  #live-region {
+    position: absolute; left: -9999px; width: 1px; height: 1px;
+    overflow: hidden;
+  }
+
+  /* Settings panel */
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; border-bottom: 1px dashed var(--border); }
+  .toggle-row:last-child { border-bottom: 0; }
+  .toggle-row .key { font-weight: 700; }
+  .toggle-row .desc { color: var(--muted); font-size: 16px; margin-top: 4px; }
+
+  /* Keyboard shortcut list */
+  .kbd-list { list-style: none; padding: 0; margin: 0; }
+  .kbd-list li { padding: 10px 0; border-bottom: 1px dashed var(--border); display: flex; gap: 16px; align-items: center; }
+  .kbd-list li:last-child { border-bottom: 0; }
+
+  /* Reduced-motion preference respected */
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+  /* Larger text mode */
+  body.large-text { font-size: 24px; }
+  body.large-text h1 { font-size: 34px; }
+  body.large-text h2 { font-size: 28px; }
+  body.large-text .row .label { font-size: 24px; }
+
+  /* Light mode (high contrast inverse) */
+  body.light-mode { background: #fff; color: #000; }
+  body.light-mode section.block { background: #fff; border-color: #000; }
+  body.light-mode .row { background: #f4f4f4; border-color: #000; }
+  body.light-mode header.app-head { background: #fff; }
+  body.light-mode .row .detail { color: #333; }
+  body.light-mode button.btn { background: #000; color: #fff; }
+  body.light-mode button.speak { color: #000; border-color: #000; }
+  body.light-mode button.speak:hover { background: #000; color: #fff; }
+  body.light-mode .actions button { background: #fff; color: #000; border-color: #000; }
+
+  @media (max-width: 640px) {
+    body { font-size: 18px; }
+    .actions { grid-template-columns: 1fr; }
+    .row { flex-direction: column; align-items: flex-start; }
+    .status { align-self: flex-start; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+
+<!-- Live region for screen-reader announcements -->
+<div id="live-region" role="status" aria-live="polite" aria-atomic="true"></div>
+
+<header class="app-head" role="banner">
+  <div class="head-row">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">A</div>
+      <div>
+        <h1>Auriren · Aura Sense</h1>
+        <div class="tagline">Voice-first dashboard for visual support</div>
+      </div>
+    </div>
+    <div>
+      <button class="btn invert" id="readAll" aria-label="Read entire screen aloud">Read Screen</button>
+    </div>
+  </div>
+</header>
+
+<!-- Voice command bar -->
+<div class="voice-bar" role="region" aria-label="Voice control">
+  <div class="voice-row">
+    <p>Say "Auriren" or press the microphone to speak. Press <strong>Space</strong> for next item, <strong>H</strong> for help.</p>
+    <button class="btn" id="micBtn" aria-pressed="false" aria-label="Activate voice command">Microphone</button>
+    <button class="btn" id="stopBtn" aria-label="Stop speaking">Stop</button>
+  </div>
+</div>
+
+<main id="main" class="container" role="main" tabindex="-1">
+
+  <!-- 1. Now -->
+  <section class="block" aria-labelledby="now-title">
+    <h2 id="now-title"><span class="section-num" aria-hidden="true">1</span> Right now</h2>
+    <div class="row" data-speech="It is 9:18 AM, Wednesday June 3. The home is calm. All doors are locked. Temperature is 71 degrees.">
+      <div class="grow">
+        <div class="label">9:18 AM · Wednesday, June 3</div>
+        <div class="detail">Home is calm. All doors locked. Indoor temperature 71°F.</div>
+      </div>
+      <span class="status ok" aria-label="Status all clear">All clear</span>
+      <button class="speak" aria-label="Read current status aloud">Read</button>
+    </div>
+  </section>
+
+  <!-- 2. Next up -->
+  <section class="block" aria-labelledby="next-title">
+    <h2 id="next-title"><span class="section-num" aria-hidden="true">2</span> Next up today</h2>
+
+    <div class="row" data-speech="At 12:15 PM, voice-guided lunch preparation. Aura Sense will read the recipe step by step.">
+      <div class="grow">
+        <div class="label">12:15 PM · Voice-guided lunch prep</div>
+        <div class="detail">Aura Sense will read each step aloud.</div>
+      </div>
+      <span class="status warn" aria-label="Status upcoming">Upcoming</span>
+      <button class="speak" aria-label="Read lunch prep details">Read</button>
+    </div>
+
+    <div class="row" data-speech="At 3:00 PM, telehealth visit with Doctor Patel. The call will join automatically. Audio captioning is on.">
+      <div class="grow">
+        <div class="label">3:00 PM · Telehealth — Dr. Patel</div>
+        <div class="detail">Auto-join enabled. Audio-only mode active.</div>
+      </div>
+      <span class="status info" aria-label="Status scheduled">Scheduled</span>
+      <button class="speak" aria-label="Read telehealth details">Read</button>
+    </div>
+
+    <div class="row" data-speech="At 6:30 PM, evening medication reminder. Smart dispenser will release the correct dose.">
+      <div class="grow">
+        <div class="label">6:30 PM · Evening medication</div>
+        <div class="detail">Smart dispenser will release correct dose.</div>
+      </div>
+      <span class="status warn" aria-label="Status adaptive">Adaptive</span>
+      <button class="speak" aria-label="Read medication reminder">Read</button>
+    </div>
+  </section>
+
+  <!-- 3. Safety & alerts -->
+  <section class="block" aria-labelledby="alerts-title">
+    <h2 id="alerts-title"><span class="section-num" aria-hidden="true">3</span> Safety & alerts</h2>
+
+    <div class="row" data-speech="Front door is secured and locked, confirmed at 9:14 AM.">
+      <div class="grow">
+        <div class="label">Front door secured</div>
+        <div class="detail">Auto-lock confirmed at 9:14 AM.</div>
+      </div>
+      <span class="status ok" aria-label="All clear">OK</span>
+      <button class="speak" aria-label="Read door status">Read</button>
+    </div>
+
+    <div class="row" data-speech="Warning. The hallway lighting is flickering. Aura Sense recommends a bulb replacement. Tap to order a smart bulb.">
+      <div class="grow">
+        <div class="label">Hallway lighting needs attention</div>
+        <div class="detail">Suggested: replace bulb. Smart bulb ready to order — say "order bulb".</div>
+      </div>
+      <span class="status warn" aria-label="Action needed">Action</span>
+      <button class="speak" aria-label="Read hallway alert">Read</button>
+    </div>
+
+    <div class="row" data-speech="Urgent. The kitchen smoke sensor is offline. Aura Pulse failover is active. A caregiver has been notified.">
+      <div class="grow">
+        <div class="label">Kitchen smoke sensor offline</div>
+        <div class="detail">Failover active. Caregiver Maya notified.</div>
+      </div>
+      <span class="status danger" aria-label="Urgent">Urgent</span>
+      <button class="speak" aria-label="Read smoke sensor alert">Read</button>
+    </div>
+  </section>
+
+  <!-- 4. Adaptive suggestion -->
+  <section class="block" aria-labelledby="ai-title">
+    <h2 id="ai-title"><span class="section-num" aria-hidden="true">4</span> Adaptive suggestion</h2>
+    <div class="row" data-speech="Auriren noticed you often miss medication in the evening. Recommended retrofit kit includes a smart medication dispenser, a voice reminder dock, and a bedside tactile alert pad. Bundle starts at 239 dollars. Say add to home to install.">
+      <div class="grow">
+        <div class="label">Evening medication often missed</div>
+        <div class="detail">Recommended: smart dispenser, voice reminder dock, bedside tactile alert pad. Bundle from $239.</div>
+      </div>
+      <button class="btn invert" aria-label="Add recommended bundle to home">Add</button>
+      <button class="speak" aria-label="Read suggestion in full">Read</button>
+    </div>
+  </section>
+
+  <!-- 5. Quick voice actions -->
+  <section class="block" aria-labelledby="actions-title">
+    <h2 id="actions-title"><span class="section-num" aria-hidden="true">5</span> Quick actions</h2>
+    <div class="actions" role="group" aria-label="Quick voice actions">
+      <button aria-label="Read today's schedule"><kbd>1</kbd>Read today's schedule</button>
+      <button aria-label="Describe surroundings using camera"><kbd>2</kbd>Describe surroundings</button>
+      <button aria-label="Call caregiver Maya"><kbd>3</kbd>Call caregiver</button>
+      <button aria-label="What time is it?"><kbd>4</kbd>What time is it?</button>
+      <button aria-label="Take medication now"><kbd>5</kbd>Take medication now</button>
+      <button aria-label="Emergency assistance"><kbd>0</kbd>Emergency — call for help</button>
+    </div>
+  </section>
+
+  <!-- 6. Accessibility settings -->
+  <section class="block" aria-labelledby="settings-title">
+    <h2 id="settings-title"><span class="section-num" aria-hidden="true">6</span> Accessibility settings</h2>
+
+    <div class="toggle-row">
+      <div>
+        <div class="key">Auto-narrate page on load</div>
+        <div class="desc">Reads dashboard contents when you arrive.</div>
+      </div>
+      <button class="btn" id="toggleAutoNarrate" aria-pressed="true">On</button>
+    </div>
+
+    <div class="toggle-row">
+      <div>
+        <div class="key">Larger text</div>
+        <div class="desc">Increases text size across the dashboard.</div>
+      </div>
+      <button class="btn" id="toggleLargeText" aria-pressed="false">Off</button>
+    </div>
+
+    <div class="toggle-row">
+      <div>
+        <div class="key">Light mode (white on black off)</div>
+        <div class="desc">Switch to high-contrast black on white.</div>
+      </div>
+      <button class="btn" id="toggleLightMode" aria-pressed="false">Off</button>
+    </div>
+
+    <div class="toggle-row">
+      <div>
+        <div class="key">Speech rate</div>
+        <div class="desc">Adjust how fast Auriren reads.</div>
+      </div>
+      <div>
+        <button class="btn" id="rateDown" aria-label="Decrease speech rate">Slower</button>
+        <button class="btn" id="rateUp" aria-label="Increase speech rate" style="margin-left:8px;">Faster</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. Keyboard shortcuts -->
+  <section class="block" aria-labelledby="kbd-title">
+    <h2 id="kbd-title"><span class="section-num" aria-hidden="true">7</span> Keyboard shortcuts</h2>
+    <ul class="kbd-list">
+      <li><kbd>Space</kbd> <span>Read the next item</span></li>
+      <li><kbd>R</kbd> <span>Read entire screen</span></li>
+      <li><kbd>S</kbd> <span>Stop speaking</span></li>
+      <li><kbd>M</kbd> <span>Toggle microphone (voice command)</span></li>
+      <li><kbd>1–7</kbd> <span>Jump to section by number</span></li>
+      <li><kbd>0</kbd> <span>Emergency — call for help</span></li>
+      <li><kbd>H</kbd> <span>Read this help list</span></li>
+    </ul>
+  </section>
+</main>
+
+<script>
+  // ----- Text-to-speech engine -----
+  const synth = window.speechSynthesis;
+  let rate = 1.0;
+  const live = document.getElementById('live-region');
+
+  function speak(text, opts = {}) {
+    if (!synth) return;
+    if (opts.interrupt !== false) synth.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = rate; u.pitch = 1; u.volume = 1;
+    synth.speak(u);
+    live.textContent = text; // also push to screen reader
+  }
+  function stop() { if (synth) synth.cancel(); }
+
+  // ----- Per-row Read buttons -----
+  document.querySelectorAll('.row').forEach(row => {
+    const btn = row.querySelector('.speak');
+    if (!btn) return;
+    btn.addEventListener('click', () => {
+      const text = row.getAttribute('data-speech') || row.innerText;
+      speak(text);
+    });
+  });
+
+  // ----- Read entire screen -----
+  function readAll() {
+    const parts = [];
+    document.querySelectorAll('section.block').forEach(sec => {
+      const heading = sec.querySelector('h2');
+      if (heading) parts.push(heading.innerText);
+      sec.querySelectorAll('.row').forEach(r => {
+        parts.push(r.getAttribute('data-speech') || r.innerText);
+      });
+    });
+    speak(parts.join('. '));
+  }
+  document.getElementById('readAll').addEventListener('click', readAll);
+  document.getElementById('stopBtn').addEventListener('click', stop);
+
+  // ----- Microphone (Web Speech API recognition) -----
+  const micBtn = document.getElementById('micBtn');
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let recog = null, listening = false;
+  if (Recognition) {
+    recog = new Recognition();
+    recog.continuous = false; recog.interimResults = false; recog.lang = 'en-US';
+    recog.onresult = e => {
+      const said = e.results[0][0].transcript.toLowerCase();
+      speak('You said: ' + said);
+      handleCommand(said);
+    };
+    recog.onend = () => { listening = false; micBtn.setAttribute('aria-pressed', 'false'); micBtn.textContent = 'Microphone'; };
+  } else {
+    micBtn.disabled = true;
+    micBtn.title = 'Voice recognition not supported in this browser.';
+  }
+  micBtn.addEventListener('click', () => {
+    if (!recog) { speak('Voice recognition is not available in this browser.'); return; }
+    if (listening) { recog.stop(); return; }
+    listening = true;
+    micBtn.setAttribute('aria-pressed', 'true');
+    micBtn.textContent = 'Listening…';
+    speak('Listening', { interrupt: true });
+    setTimeout(() => recog.start(), 300);
+  });
+
+  function handleCommand(cmd) {
+    if (cmd.includes('schedule') || cmd.includes('today')) jumpSection(2);
+    else if (cmd.includes('alert') || cmd.includes('safety')) jumpSection(3);
+    else if (cmd.includes('emergency') || cmd.includes('help')) speak('Calling caregiver Maya for emergency assistance.');
+    else if (cmd.includes('time')) speak('The time is ' + new Date().toLocaleTimeString());
+    else if (cmd.includes('read')) readAll();
+    else if (cmd.includes('stop')) stop();
+    else speak('Sorry, I did not understand. Say read, schedule, alerts, time, or emergency.');
+  }
+
+  // ----- Quick action buttons -----
+  document.querySelectorAll('.actions button').forEach((b, i) => {
+    b.addEventListener('click', () => {
+      const labels = [
+        'Reading today\'s schedule.',
+        'Describing your surroundings. Activating camera.',
+        'Calling caregiver Maya.',
+        'The time is ' + new Date().toLocaleTimeString(),
+        'Releasing medication now. Please collect from the dispenser.',
+        'Emergency. Calling for help and notifying caregiver.'
+      ];
+      speak(labels[i] || 'Action triggered.');
+    });
+  });
+
+  // ----- Settings toggles -----
+  function bindToggle(id, onChange) {
+    const btn = document.getElementById(id);
+    btn.addEventListener('click', () => {
+      const pressed = btn.getAttribute('aria-pressed') === 'true';
+      btn.setAttribute('aria-pressed', String(!pressed));
+      btn.textContent = !pressed ? 'On' : 'Off';
+      onChange(!pressed);
+    });
+  }
+  bindToggle('toggleAutoNarrate', v => speak('Auto-narrate ' + (v ? 'on' : 'off')));
+  bindToggle('toggleLargeText', v => { document.body.classList.toggle('large-text', v); speak('Larger text ' + (v ? 'on' : 'off')); });
+  bindToggle('toggleLightMode', v => { document.body.classList.toggle('light-mode', v); speak('Light mode ' + (v ? 'on' : 'off')); });
+
+  document.getElementById('rateDown').addEventListener('click', () => { rate = Math.max(0.5, rate - 0.2); speak('Slower. Rate ' + rate.toFixed(1)); });
+  document.getElementById('rateUp').addEventListener('click', () => { rate = Math.min(2.0, rate + 0.2); speak('Faster. Rate ' + rate.toFixed(1)); });
+
+  // ----- Jump-to-section -----
+  function jumpSection(n) {
+    const sections = document.querySelectorAll('section.block');
+    const sec = sections[n - 1];
+    if (!sec) return;
+    sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const h = sec.querySelector('h2');
+    if (h) { h.setAttribute('tabindex', '-1'); h.focus(); speak(h.innerText); }
+  }
+
+  // ----- Space = read next item -----
+  let nextIdx = 0;
+  const allRows = Array.from(document.querySelectorAll('.row'));
+  function readNext() {
+    if (!allRows.length) return;
+    const row = allRows[nextIdx % allRows.length];
+    const text = row.getAttribute('data-speech') || row.innerText;
+    speak(text);
+    row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    nextIdx++;
+  }
+
+  // ----- Keyboard shortcuts -----
+  document.addEventListener('keydown', (e) => {
+    if (e.target.matches('input, textarea')) return;
+    const k = e.key.toLowerCase();
+    if (k === ' ') { e.preventDefault(); readNext(); }
+    else if (k === 'r') { e.preventDefault(); readAll(); }
+    else if (k === 's') { e.preventDefault(); stop(); }
+    else if (k === 'm') { e.preventDefault(); micBtn.click(); }
+    else if (k === 'h') { e.preventDefault(); speak('Shortcuts. Space, next item. R, read screen. S, stop. M, microphone. Numbers 1 through 7, jump to section. 0, emergency.'); }
+    else if (k === '0') { e.preventDefault(); speak('Emergency. Calling caregiver Maya now.'); }
+    else if (/^[1-7]$/.test(k)) { e.preventDefault(); jumpSection(parseInt(k, 10)); }
+  });
+
+  // ----- Auto-narrate on first load -----
+  window.addEventListener('load', () => {
+    setTimeout(() => {
+      speak('Welcome to Auriren Aura Sense. Good morning, Sherene. It is Wednesday, June 3, 9:18 AM. Press space to hear the next item, press H for help.');
+    }, 600);
+  });
+</script>
+</body>
+</html>
